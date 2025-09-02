@@ -3,9 +3,10 @@
 
 -- Create users table
 CREATE TABLE IF NOT EXISTS users (
-  id UUID REFERENCES auth.users(id) PRIMARY KEY,
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
   username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
   first_name TEXT,
   last_name TEXT,
   avatar_url TEXT,
@@ -53,41 +54,41 @@ ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE time_logs ENABLE ROW LEVEL SECURITY;
 
--- Create policies for users table
-DROP POLICY IF EXISTS "Users can view own profile" ON users;
-CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid() = id);
+-- Create policies for users table (disabled for custom auth)
+-- DROP POLICY IF EXISTS "Users can view own profile" ON users;
+-- CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid() = id);
 
-DROP POLICY IF EXISTS "Users can update own profile" ON users;
-CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid() = id);
+-- DROP POLICY IF EXISTS "Users can update own profile" ON users;
+-- CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid() = id);
 
-DROP POLICY IF EXISTS "Users can insert own profile" ON users;
-CREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (auth.uid() = id);
+-- DROP POLICY IF EXISTS "Users can insert own profile" ON users;
+-- CREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (auth.uid() = id);
 
--- Create policies for tasks table
-DROP POLICY IF EXISTS "Users can view own tasks" ON tasks;
-CREATE POLICY "Users can view own tasks" ON tasks FOR SELECT USING (auth.uid() = user_id);
+-- Create policies for tasks table (disabled for custom auth)
+-- DROP POLICY IF EXISTS "Users can view own tasks" ON tasks;
+-- CREATE POLICY "Users can view own tasks" ON tasks FOR SELECT USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can insert own tasks" ON tasks;
-CREATE POLICY "Users can insert own tasks" ON tasks FOR INSERT WITH CHECK (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can insert own tasks" ON tasks;
+-- CREATE POLICY "Users can insert own tasks" ON tasks FOR INSERT WITH CHECK (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can update own tasks" ON tasks;
-CREATE POLICY "Users can update own tasks" ON tasks FOR UPDATE USING (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can update own tasks" ON tasks;
+-- CREATE POLICY "Users can update own tasks" ON tasks FOR UPDATE USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can delete own tasks" ON tasks;
-CREATE POLICY "Users can delete own tasks" ON tasks FOR DELETE USING (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can delete own tasks" ON tasks;
+-- CREATE POLICY "Users can delete own tasks" ON tasks FOR DELETE USING (auth.uid() = user_id);
 
--- Create policies for time_logs table
-DROP POLICY IF EXISTS "Users can view own time logs" ON time_logs;
-CREATE POLICY "Users can view own time logs" ON time_logs FOR SELECT USING (auth.uid() = user_id);
+-- Create policies for time_logs table (disabled for custom auth)
+-- DROP POLICY IF EXISTS "Users can view own time logs" ON time_logs;
+-- CREATE POLICY "Users can view own time logs" ON time_logs FOR SELECT USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can insert own time logs" ON time_logs;
-CREATE POLICY "Users can insert own time logs" ON time_logs FOR INSERT WITH CHECK (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can insert own time logs" ON time_logs;
+-- CREATE POLICY "Users can insert own time logs" ON time_logs FOR INSERT WITH CHECK (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can update own time logs" ON time_logs;
-CREATE POLICY "Users can update own time logs" ON time_logs FOR UPDATE USING (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can update own time logs" ON time_logs;
+-- CREATE POLICY "Users can update own time logs" ON time_logs FOR UPDATE USING (auth.uid() = user_id);
 
-DROP POLICY IF EXISTS "Users can delete own time logs" ON time_logs;
-CREATE POLICY "Users can delete own time logs" ON time_logs FOR DELETE USING (auth.uid() = user_id);
+-- DROP POLICY IF EXISTS "Users can delete own time logs" ON time_logs;
+-- CREATE POLICY "Users can delete own time logs" ON time_logs FOR DELETE USING (auth.uid() = user_id);
 
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id);

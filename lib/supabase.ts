@@ -15,9 +15,12 @@ export const supabase = createClient(
 
 // Server-side client for API routes
 export const createServerClient = () => {
-  if (!supabaseUrl || !supabaseAnonKey) {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  
+  if (!supabaseUrl || !serviceRoleKey) {
     throw new Error('Missing Supabase environment variables');
   }
   
-  return createClient(supabaseUrl, supabaseAnonKey);
+  // Use service role key for server-side operations
+  return createClient(supabaseUrl, serviceRoleKey);
 };

@@ -23,8 +23,8 @@ import {
   Filter,
   LogOut
 } from 'lucide-react';
-import { useSupabase } from '@/components/providers/SupabaseProvider';
-import { SupabaseAuthForm } from '@/components/auth/SupabaseAuthForm';
+import { useSession, signOut } from 'next-auth/react';
+import { EnvCheck } from '@/components/debug/EnvCheck';
 
 interface Task {
   id: string;
@@ -49,42 +49,7 @@ interface TimeLog {
 }
 
 export default function HomePage() {
-  const [tasks, setTasks] = useState<Task[]>([
-    {
-      id: '1',
-      title: 'Complete Project Proposal',
-      description: 'Write and submit the project proposal for the new client',
-      status: 'in_progress',
-      priority: 'high',
-      dueDate: '2025-08-28',
-      tags: ['work', 'proposal'],
-      timeSpent: 120,
-      createdAt: '2025-08-26T10:00:00Z'
-    },
-    {
-      id: '2',
-      title: 'Review Code Changes',
-      description: 'Review pull requests and provide feedback to team',
-      status: 'pending',
-      priority: 'medium',
-      dueDate: '2025-08-27',
-      tags: ['development', 'review'],
-      timeSpent: 45,
-      createdAt: '2025-08-26T11:00:00Z'
-    },
-    {
-      id: '3',
-      title: 'Team Meeting Prep',
-      description: 'Prepare agenda and materials for weekly team meeting',
-      status: 'completed',
-      priority: 'low',
-      dueDate: '2025-08-26',
-      tags: ['meeting', 'preparation'],
-      timeSpent: 30,
-      createdAt: '2025-08-26T09:00:00Z',
-      completedAt: '2025-08-26T15:30:00Z'
-    }
-  ]);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   const [newTask, setNewTask] = useState({
     title: '',
@@ -93,88 +58,299 @@ export default function HomePage() {
     dueDate: '',
     tags: ''
   });
+  const [isEnhancing, setIsEnhancing] = useState(false);
+  const [naturalLanguageInput, setNaturalLanguageInput] = useState('');
 
   const [activeTimer, setActiveTimer] = useState<string | null>(null);
-  const [timerStart, setTimerStart] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [timerRunning, setTimerRunning] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeTimeLog, setActiveTimeLog] = useState<string | null>(null);
+  const [timerInterval, setTimerInterval] = useState<NodeJS.Timeout | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [editingTask, setEditingTask] = useState<string | null>(null);
-  const { user, session, signOut, loading } = useSupabase();
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const loading = status === 'loading';
 
-  // Timer effect
+  // Debug logging
+  console.log('Session status:', status);
+  console.log('Session data:', session);
+  console.log('User:', user);
+
+  // Fetch tasks when user is authenticated
   useEffect(() => {
-    if (activeTimer && timerStart) {
-      const interval = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - timerStart) / 1000));
-      }, 1000);
-      return () => clearInterval(interval);
+    if (user) {
+      fetchTasks();
     }
-  }, [activeTimer, timerStart]);
+  }, [user]);
+
+  // Simple timer effect that definitely works
+  useEffect(() => {
+    console.log('Timer effect triggered, timerRunning:', timerRunning);
+    
+    if (timerRunning) {
+      console.log('Starting timer interval');
+      const interval = setInterval(() => {
+        setElapsedTime(prev => {
+          const newTime = prev + 1;
+          console.log('Timer tick:', newTime);
+          return newTime;
+        });
+      }, 1000);
+      
+      setTimerInterval(interval);
+      
+      return () => {
+        console.log('Clearing timer interval');
+        clearInterval(interval);
+      };
+    } else {
+      console.log('Timer not running, clearing interval');
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        setTimerInterval(null);
+      }
+    }
+  }, [timerRunning]);
+
+  const fetchTasks = async () => {
+    try {
+      console.log('Fetching tasks...');
+      const response = await fetch('/api/tasks');
+      console.log('Fetch response status:', response.status);
+
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Tasks fetched:', data);
+        setTasks(data);
+      } else {
+        const errorData = await response.json();
+        console.error('Error fetching tasks:', errorData);
+        alert('Error fetching tasks: ' + (errorData.error || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error fetching tasks:', error);
+      alert('Error fetching tasks: ' + error);
+    }
+  };
 
 
 
-  const addTask = () => {
+  const enhanceTaskWithAI = async () => {
+    if (!naturalLanguageInput.trim()) return;
+
+    setIsEnhancing(true);
+    try {
+      const response = await fetch('/api/ai/enhance-task', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          input: naturalLanguageInput,
+        }),
+      });
+
+      if (response.ok) {
+        const enhanced = await response.json();
+        setNewTask({
+          title: enhanced.enhancedTitle,
+          description: enhanced.enhancedDescription,
+          priority: enhanced.suggestedPriority,
+          dueDate: '',
+          tags: enhanced.suggestedTags.join(', ')
+        });
+        setNaturalLanguageInput('');
+      } else {
+        const errorData = await response.json();
+        console.error('Error enhancing task:', errorData);
+        alert('Error enhancing task: ' + (errorData.error || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error enhancing task:', error);
+      alert('Error enhancing task: ' + error);
+    } finally {
+      setIsEnhancing(false);
+    }
+  };
+
+  const addTask = async () => {
     if (!newTask.title.trim()) return;
 
-    const task: Task = {
-      id: Date.now().toString(),
-      title: newTask.title,
-      description: newTask.description,
-      status: 'pending',
-      priority: newTask.priority,
-      dueDate: newTask.dueDate || undefined,
-      tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()) : [],
-      timeSpent: 0,
-      createdAt: new Date().toISOString()
-    };
+    try {
+      console.log('Creating task:', newTask);
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          title: newTask.title,
+          description: newTask.description,
+          priority: newTask.priority,
+          due_date: newTask.dueDate || null,
+          tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()) : [],
+        }),
+      });
 
-    setTasks([...tasks, task]);
-    setNewTask({ title: '', description: '', priority: 'medium', dueDate: '', tags: '' });
-  };
-
-  const startTimer = (taskId: string) => {
-    setActiveTimer(taskId);
-    setTimerStart(Date.now());
-    setElapsedTime(0);
-    
-    // Update task status to in_progress
-    setTasks(tasks.map(task => 
-      task.id === taskId ? { ...task, status: 'in_progress' } : task
-    ));
-  };
-
-  const stopTimer = (taskId: string) => {
-    if (activeTimer === taskId && timerStart) {
-      const duration = Math.floor((Date.now() - timerStart) / 1000);
+      console.log('Response status:', response.status);
       
-      // Update task time spent
-      setTasks(tasks.map(task => 
-        task.id === taskId ? { ...task, timeSpent: task.timeSpent + duration } : task
-      ));
-      
-      setActiveTimer(null);
-      setTimerStart(null);
-      setElapsedTime(0);
+      if (response.ok) {
+        const task = await response.json();
+        console.log('Task created:', task);
+        setTasks([...tasks, task]);
+        setNewTask({ title: '', description: '', priority: 'medium', dueDate: '', tags: '' });
+      } else {
+        const errorData = await response.json();
+        console.error('Error creating task:', errorData);
+        alert('Error creating task: ' + (errorData.error || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error creating task:', error);
+      alert('Error creating task: ' + error);
     }
   };
 
-  const updateTaskStatus = (taskId: string, status: Task['status']) => {
-    setTasks(tasks.map(task => {
-      if (task.id === taskId) {
-        const updates: Partial<Task> = { status };
-        if (status === 'completed') {
-          updates.completedAt = new Date().toISOString();
+  const startTimer = async (taskId: string) => {
+    try {
+      console.log('Starting timer for task:', taskId);
+      
+      // First, create the time log in the database
+      const response = await fetch('/api/timelogs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          task_id: taskId,
+          start_time: new Date().toISOString(),
+        }),
+      });
+
+      console.log('Start timer response status:', response.status);
+
+      if (response.ok) {
+        const timeLog = await response.json();
+        console.log('Timer started:', timeLog);
+        
+        // Clear any existing timer
+        if (timerInterval) {
+          clearInterval(timerInterval);
         }
-        return { ...task, ...updates };
+        
+        // Set timer states
+        setActiveTimer(taskId);
+        setActiveTimeLog(timeLog.id);
+        setElapsedTime(0);
+        setTimerRunning(true);
+        
+        console.log('Timer states set, starting timer');
+        
+        // Update task status to in_progress
+        setTasks(tasks.map(task => 
+          task.id === taskId ? { ...task, status: 'in_progress' } : task
+        ));
+      } else {
+        const errorData = await response.json();
+        console.error('Error starting timer:', errorData);
+        alert('Error starting timer: ' + (errorData.error || 'Unknown error'));
       }
-      return task;
-    }));
+    } catch (error) {
+      console.error('Error starting timer:', error);
+      alert('Error starting timer: ' + error);
+    }
   };
 
-  const deleteTask = (taskId: string) => {
-    setTasks(tasks.filter(task => task.id !== taskId));
+  const stopTimer = async (taskId: string) => {
+    if (activeTimer === taskId && activeTimeLog) {
+      try {
+        console.log('Stopping timer for task:', taskId);
+        
+        // Stop the timer
+        setTimerRunning(false);
+        
+        const endTime = new Date().toISOString();
+        const duration = elapsedTime; // Use the elapsed time from state
+        
+        console.log('Stopping timer:', { activeTimeLog, endTime, duration, elapsedTime });
+        
+        const response = await fetch(`/api/timelogs/${activeTimeLog}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            end_time: endTime,
+            duration: duration,
+          }),
+        });
+
+        console.log('Stop timer response status:', response.status);
+
+        if (response.ok) {
+          const timeLog = await response.json();
+          console.log('Timer stopped:', timeLog);
+          
+          // Reset all timer states
+          setActiveTimer(null);
+          setActiveTimeLog(null);
+          setElapsedTime(0);
+          setTimerRunning(false);
+          
+          // Refresh tasks to get updated data
+          fetchTasks();
+        } else {
+          const errorData = await response.json();
+          console.error('Error stopping timer:', errorData);
+          alert('Error stopping timer: ' + (errorData.error || 'Unknown error'));
+        }
+      } catch (error) {
+        console.error('Error stopping timer:', error);
+        alert('Error stopping timer: ' + error);
+      }
+    }
+  };
+
+  const updateTaskStatus = async (taskId: string, status: Task['status']) => {
+    try {
+      const updates: any = { status };
+      if (status === 'completed') {
+        updates.completed_at = new Date().toISOString();
+      }
+
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      });
+
+      if (response.ok) {
+        const updatedTask = await response.json();
+        setTasks(tasks.map(task => 
+          task.id === taskId ? updatedTask : task
+        ));
+      }
+    } catch (error) {
+      console.error('Error updating task status:', error);
+    }
+  };
+
+  const deleteTask = async (taskId: string) => {
+    try {
+      const response = await fetch(`/api/tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setTasks(tasks.filter(task => task.id !== taskId));
+      }
+    } catch (error) {
+      console.error('Error deleting task:', error);
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -223,36 +399,36 @@ export default function HomePage() {
 
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter(t => t.status === 'completed').length;
-  const totalTimeSpent = tasks.reduce((sum, task) => sum + task.timeSpent, 0);
+  const totalTimeSpent = 0; // This would need to be calculated from time logs
 
   // Daily summary calculations
   const today = new Date().toDateString();
   const tasksWorkedOnToday = tasks.filter(t => 
     t.status === 'in_progress' || 
-    (t.status === 'completed' && t.completedAt && new Date(t.completedAt).toDateString() === today) ||
-    t.timeSpent > 0
+    (t.status === 'completed' && t.completed_at && new Date(t.completed_at).toDateString() === today)
   ).length;
 
   const completedToday = tasks.filter(t => 
     t.status === 'completed' && 
-    t.completedAt && 
-    new Date(t.completedAt).toDateString() === today
+    t.completed_at && 
+    new Date(t.completed_at).toDateString() === today
   ).length;
 
-  // Show loading state
+  // Show loading state only if actually loading
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-red-950/20 bg-pattern flex items-center justify-center">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-gray-300 text-lg">Loading...</p>
+          <p className="text-gray-400 text-sm mt-2">Setting up authentication...</p>
         </div>
       </div>
     );
   }
 
   // Show authentication form if not logged in
-  if (!user || !session) {
+  if (!user) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-red-950/20 bg-pattern">
         <div className="container mx-auto px-4 py-8">
@@ -266,7 +442,12 @@ export default function HomePage() {
               </h1>
               <p className="text-gray-300">Sign in to manage your tasks and track your time</p>
             </div>
-            <SupabaseAuthForm />
+            <div className="text-center">
+              <p className="text-gray-400 mb-4">Please sign in to access your tasks</p>
+              <Button variant="primary" onClick={() => window.location.href = '/auth/signin'}>
+                Go to Sign In
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -274,7 +455,8 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-red-950/20 bg-pattern">
+         <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-red-950/20 bg-pattern">
+       <EnvCheck />
       {/* Header */}
       <header className="bg-black/80 backdrop-blur-xl border-b border-gray-800/50 shadow-2xl">
         <div className="container mx-auto px-4 py-4">
@@ -287,7 +469,7 @@ export default function HomePage() {
             </div>
             <div className="flex items-center space-x-4">
               <div className="text-gray-300 text-sm">
-                Welcome, {user.email}
+                Welcome, {user?.username || user?.name || user?.email}
               </div>
               <Button variant="outline" size="sm">
                 <Settings className="w-4 h-4 mr-2" />
@@ -397,6 +579,38 @@ export default function HomePage() {
           {/* Add New Task - Right Side */}
           <Card className="p-6 hover:border-red-500/30 transition-all duration-300 animate-slide-in">
             <h2 className="text-xl font-semibold mb-4 text-white">➕ Add New Task</h2>
+            
+            {/* AI Enhancement Section */}
+            <div className="mb-6 p-4 bg-gradient-to-r from-purple-900/20 to-blue-900/20 rounded-lg border border-purple-500/30">
+              <h3 className="text-sm font-medium text-purple-300 mb-3">🤖 AI Task Enhancement</h3>
+              <div className="space-y-3">
+                <Input
+                  label="Natural Language Input"
+                  value={naturalLanguageInput}
+                  onChange={(e) => setNaturalLanguageInput(e.target.value)}
+                  placeholder="e.g., 'follow up with designer about wireframes'"
+                />
+                <Button 
+                  onClick={enhanceTaskWithAI} 
+                  variant="secondary" 
+                  className="w-full"
+                  disabled={isEnhancing || !naturalLanguageInput.trim()}
+                >
+                  {isEnhancing ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Enhancing...
+                    </>
+                  ) : (
+                    <>
+                      <Target className="w-4 h-4 mr-2" />
+                      Enhance with AI
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+
             <div className="space-y-4">
               <Input
                 label="Task Title"
@@ -454,6 +668,50 @@ export default function HomePage() {
                <div className="text-right">
                  <div className="text-3xl font-bold text-red-300 mb-2">
                    {formatTime(elapsedTime)}
+                 </div>
+                 <div className="text-xs text-red-400 mb-2">
+                   Debug: {elapsedTime}s | Running: {timerRunning ? 'Yes' : 'No'}
+                 </div>
+                 <div className="text-xs text-red-400 mb-2">
+                   Active: {activeTimer || 'None'} | TimeLog: {activeTimeLog || 'None'}
+                 </div>
+                 <div className="flex gap-2 mb-2">
+                   <Button 
+                     onClick={() => {
+                       console.log('Manual timer test');
+                       setElapsedTime(prev => prev + 1);
+                     }} 
+                     variant="outline" 
+                     size="sm"
+                   >
+                     +1s
+                   </Button>
+                   <Button 
+                     onClick={() => {
+                       console.log('Set to 30s');
+                       setElapsedTime(30);
+                     }} 
+                     variant="outline" 
+                     size="sm"
+                   >
+                     Set 30s
+                   </Button>
+                   <Button 
+                     onClick={() => {
+                       console.log('Toggle test timer, current state:', timerRunning);
+                       if (timerRunning) {
+                         setTimerRunning(false);
+                         setElapsedTime(0);
+                       } else {
+                         setElapsedTime(0);
+                         setTimerRunning(true);
+                       }
+                     }} 
+                     variant="outline" 
+                     size="sm"
+                   >
+                     {timerRunning ? 'Stop Test' : 'Start Test'}
+                   </Button>
                  </div>
                  <Button 
                    onClick={() => stopTimer(activeTimer)} 
@@ -529,15 +787,15 @@ export default function HomePage() {
                       </div>
                       <p className="text-gray-300 mb-3">{task.description}</p>
                       <div className="flex items-center space-x-4 text-sm text-gray-400">
-                        {task.dueDate && (
+                        {task.due_date && (
                           <div className="flex items-center">
                             <Calendar className="w-4 h-4 mr-1" />
-                            {new Date(task.dueDate).toLocaleDateString()}
+                            {new Date(task.due_date).toLocaleDateString()}
                           </div>
                         )}
                         <div className="flex items-center">
                           <Clock className="w-4 h-4 mr-1" />
-                          {formatTime(task.timeSpent)}
+                          {formatTime(0)} {/* Time spent would need to be calculated from time logs */}
                         </div>
                         {task.tags.length > 0 && (
                           <div className="flex items-center">
@@ -547,7 +805,7 @@ export default function HomePage() {
                         )}
                         <div className="flex items-center">
                           <span className="text-xs text-gray-500">
-                            Created: {new Date(task.createdAt).toLocaleDateString()}
+                            Created: {new Date(task.created_at).toLocaleDateString()}
                           </span>
                         </div>
                       </div>

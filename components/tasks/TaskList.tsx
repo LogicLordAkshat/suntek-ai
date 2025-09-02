@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/providers/AuthProvider';
+import { useDemo } from '@/components/providers/DemoProvider';
 import { Task } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -21,7 +21,7 @@ import {
 import { formatDate, getPriorityColor, getStatusColor } from '@/lib/utils';
 
 export function TaskList() {
-  const { token } = useAuth();
+  const { user } = useDemo();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -31,15 +31,11 @@ export function TaskList() {
 
   useEffect(() => {
     fetchTasks();
-  }, [token]);
+  }, [user]);
 
   const fetchTasks = async () => {
     try {
-      const response = await fetch('/api/tasks', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await fetch('/api/tasks');
 
       if (response.ok) {
         const data = await response.json();

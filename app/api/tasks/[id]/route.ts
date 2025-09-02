@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 // PUT - Update a task
 export async function PUT(
@@ -7,26 +9,16 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = createServerClient();
+    const session = await getServerSession(authOptions);
     
-    // Get the user from the request
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
+    if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const supabase = createServerClient();
 
     const taskId = params.id;
     const updateData = await request.json();
@@ -38,7 +30,7 @@ export async function PUT(
       .eq('id', taskId)
       .single();
 
-    if (fetchError || existingTask.user_id !== user.id) {
+    if (fetchError || existingTask.user_id !== session.user.id) {
       return NextResponse.json(
         { error: 'Task not found or access denied' },
         { status: 404 }
@@ -77,26 +69,16 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const supabase = createServerClient();
+    const session = await getServerSession(authOptions);
     
-    // Get the user from the request
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
+    if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const supabase = createServerClient();
 
     const taskId = params.id;
     
@@ -107,7 +89,7 @@ export async function DELETE(
       .eq('id', taskId)
       .single();
 
-    if (fetchError || existingTask.user_id !== user.id) {
+    if (fetchError || existingTask.user_id !== session.user.id) {
       return NextResponse.json(
         { error: 'Task not found or access denied' },
         { status: 404 }

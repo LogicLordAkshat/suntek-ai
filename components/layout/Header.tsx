@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAuth } from '@/components/providers/AuthProvider';
+import { useDemo } from '@/components/providers/DemoProvider';
 import { Button } from '@/components/ui/Button';
 import { Menu, Bell, User, LogOut, Settings } from 'lucide-react';
 import { User as UserType } from '@/types';
@@ -12,11 +12,11 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick, user }: HeaderProps) {
-  const { logout } = useAuth();
+  const { signOut } = useDemo();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const handleLogout = () => {
-    logout();
+    signOut();
     setShowUserMenu(false);
   };
 

@@ -1,29 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@/lib/supabase';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 
 // GET - Fetch all time logs for the authenticated user
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createServerClient();
+    const session = await getServerSession(authOptions);
     
-    // Get the user from the request
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
+    if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const supabase = createServerClient();
 
     const { data: timeLogs, error } = await supabase
       .from('time_logs')
@@ -35,7 +27,7 @@ export async function GET(request: NextRequest) {
           description
         )
       `)
-      .eq('user_id', user.id)
+      .eq('user_id', session.user.id)
       .eq('is_active', true)
       .order('start_time', { ascending: false });
 
@@ -58,26 +50,16 @@ export async function GET(request: NextRequest) {
 // POST - Create a new time log
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createServerClient();
+    const session = await getServerSession(authOptions);
     
-    // Get the user from the request
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader) {
+    if (!session?.user?.id) {
       return NextResponse.json(
         { error: 'Unauthorized' },
         { status: 401 }
       );
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
+    const supabase = createServerClient();
 
     const timeLogData = await request.json();
     
@@ -90,7 +72,7 @@ export async function POST(request: NextRequest) {
       .insert([
         {
           ...timeLogData,
-          user_id: user.id,
+          user_id: session.user.id,
           session_id: sessionId,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),

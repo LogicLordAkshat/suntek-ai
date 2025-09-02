@@ -6,7 +6,21 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatTime(minutes: number): string {
+export function formatTime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  
+  if (hours > 0) {
+    return `${hours}h ${minutes}m ${secs}s`;
+  } else if (minutes > 0) {
+    return `${minutes}m ${secs}s`;
+  } else {
+    return `${secs}s`;
+  }
+}
+
+export function formatTimeMinutes(minutes: number): string {
   if (minutes < 60) {
     return `${minutes}m`;
   }
@@ -38,12 +52,12 @@ export function generateSessionId(): string {
 }
 
 export function getPriorityColor(priority: string): string {
-  switch (priority) {
-    case 'High':
+  switch (priority.toLowerCase()) {
+    case 'high':
       return 'text-red-600 bg-red-100';
-    case 'Medium':
+    case 'medium':
       return 'text-yellow-600 bg-yellow-100';
-    case 'Low':
+    case 'low':
       return 'text-green-600 bg-green-100';
     default:
       return 'text-gray-600 bg-gray-100';
@@ -51,12 +65,13 @@ export function getPriorityColor(priority: string): string {
 }
 
 export function getStatusColor(status: string): string {
-  switch (status) {
-    case 'Completed':
+  switch (status.toLowerCase()) {
+    case 'completed':
       return 'text-green-600 bg-green-100';
-    case 'In Progress':
+    case 'in_progress':
+    case 'in progress':
       return 'text-blue-600 bg-blue-100';
-    case 'Pending':
+    case 'pending':
       return 'text-yellow-600 bg-yellow-100';
     default:
       return 'text-gray-600 bg-gray-100';

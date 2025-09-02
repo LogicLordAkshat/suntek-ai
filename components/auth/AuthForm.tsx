@@ -1,14 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { useSupabase } from '@/components/providers/SupabaseProvider';
+import { signIn, signOut } from 'next-auth/react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
-export function SupabaseAuthForm() {
-  const [isLogin, setIsLogin] = useState(true);
+interface AuthFormProps {
+  mode: 'signin' | 'signup';
+  onToggleMode: () => void;
+}
+
+export function AuthForm({ mode, onToggleMode }: AuthFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
@@ -17,8 +21,6 @@ export function SupabaseAuthForm() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const { signIn, signUp } = useSupabase();
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -26,45 +28,69 @@ export function SupabaseAuthForm() {
     setMessage(null);
 
     try {
-      if (isLogin) {
-        const { error } = await signIn(email, password);
-        if (error) {
-          setError(error.message);
+      if (mode === 'signin') {
+        const result = await signIn('credentials', {
+          email,
+          password,
+          redirect: false,
+        });
+
+        if (result?.error) {
+          setError('Invalid email or password');
+        } else {
+          setMessage('Sign in successful!');
+          // Redirect to dashboard after successful sign in
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 1000);
         }
       } else {
-        const { error } = await signUp(email, password, username);
-        if (error) {
-          setError(error.message);
+        // Registration
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ email, password, username }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          setMessage('Account created successfully! Please sign in.');
+          // Switch to sign in mode
+          setTimeout(() => {
+            onToggleMode();
+            setMessage(null);
+          }, 2000);
         } else {
-          setMessage('Check your email for the confirmation link!');
+          setError(data.error || 'Registration failed');
         }
       }
     } catch (err) {
+      console.error('Auth error:', err);
       setError('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleMode = () => {
-    setIsLogin(!isLogin);
-    setError(null);
-    setMessage(null);
-  };
-
   return (
     <div className="w-full max-w-md mx-auto">
       <div className="text-center mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">
-          {isLogin ? 'Welcome Back' : 'Create Account'}
+          {mode === 'signin' ? 'Welcome Back' : 'Create Account'}
         </h1>
         <p className="text-gray-600">
-          {isLogin ? 'Sign in to your account to continue' : 'Get started with your free account'}
+          {mode === 'signin' 
+            ? 'Sign in to your account to continue' 
+            : 'Get started with your free account'
+          }
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {!isLogin && (
+        {mode === 'signup' && (
           <div>
             <Input
               label="Username"
@@ -72,7 +98,7 @@ export function SupabaseAuthForm() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter your username"
-              required={!isLogin}
+              required
             />
           </div>
         )}
@@ -126,10 +152,10 @@ export function SupabaseAuthForm() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              {isLogin ? 'Signing In...' : 'Creating Account...'}
+              {mode === 'signin' ? 'Signing In...' : 'Creating Account...'}
             </>
           ) : (
-            isLogin ? 'Sign In' : 'Create Account'
+            mode === 'signin' ? 'Sign In' : 'Create Account'
           )}
         </Button>
       </form>
@@ -137,10 +163,13 @@ export function SupabaseAuthForm() {
       <div className="mt-6 text-center">
         <button
           type="button"
-          onClick={toggleMode}
+          onClick={onToggleMode}
           className="text-sm text-blue-600 hover:text-blue-800 font-medium"
         >
-          {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+          {mode === 'signin' 
+            ? "Don't have an account? Sign up" 
+            : 'Already have an account? Sign in'
+          }
         </button>
       </div>
 

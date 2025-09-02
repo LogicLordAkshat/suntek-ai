@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/providers/AuthProvider';
+import { useDemo } from '@/components/providers/DemoProvider';
 import { DailySummary as DailySummaryType } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -9,22 +9,18 @@ import { Clock, Calendar, TrendingUp, CheckCircle } from 'lucide-react';
 import { formatTime } from '@/lib/utils';
 
 export function DailySummary() {
-  const { token } = useAuth();
+  const { user } = useDemo();
   const [summary, setSummary] = useState<DailySummaryType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
 
   useEffect(() => {
     fetchDailySummary();
-  }, [token, selectedDate]);
+  }, [user, selectedDate]);
 
   const fetchDailySummary = async () => {
     try {
-      const response = await fetch(`/api/dashboard/stats?date=${selectedDate}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await fetch(`/api/dashboard/stats?date=${selectedDate}`);
 
       if (response.ok) {
         const data = await response.json();

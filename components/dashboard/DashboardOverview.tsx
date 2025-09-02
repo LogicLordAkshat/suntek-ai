@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/providers/AuthProvider';
+import { useDemo } from '@/components/providers/DemoProvider';
 import { DashboardStats } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -17,18 +17,14 @@ import { formatTime } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 
 export function DashboardOverview() {
-  const { token } = useAuth();
+  const { user } = useDemo();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await fetch('/api/dashboard/stats', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
+        const response = await fetch('/api/dashboard/stats');
 
         if (response.ok) {
           const data = await response.json();
@@ -41,10 +37,10 @@ export function DashboardOverview() {
       }
     };
 
-    if (token) {
+    if (user) {
       fetchStats();
     }
-  }, [token]);
+  }, [user]);
 
   if (isLoading) {
     return (

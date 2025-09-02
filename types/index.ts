@@ -12,36 +12,34 @@ export interface User {
 }
 
 export interface Task {
-  _id: string;
-  user: string;
+  id: string;
+  user_id: string;
   title: string;
   description?: string;
-  status: 'Pending' | 'In Progress' | 'Completed';
-  priority: 'Low' | 'Medium' | 'High';
-  dueDate?: Date;
-  estimatedTime?: number; // in minutes
+  status: 'pending' | 'in_progress' | 'completed';
+  priority: 'low' | 'medium' | 'high';
+  due_date?: string;
+  estimated_time?: number; // in minutes
   tags: string[];
-  isActive: boolean;
-  completedAt?: Date;
-  aiGeneratedTitle?: string;
-  aiGeneratedDescription?: string;
-  originalInput?: string;
-  createdAt: Date;
-  updatedAt: Date;
+  is_active: boolean;
+  completed_at?: string;
+  ai_enhanced: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface TimeLog {
-  _id: string;
-  user: string;
-  task: string;
-  startTime: Date;
-  endTime?: Date;
-  duration?: number; // in minutes
-  isActive: boolean;
+  id: string;
+  user_id: string;
+  task_id: string;
+  start_time: string;
+  end_time?: string;
+  duration?: number; // in seconds
+  is_active: boolean;
   notes?: string;
-  sessionId: string;
-  createdAt: Date;
-  updatedAt: Date;
+  session_id: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface TaskWithTimeLogs extends Task {

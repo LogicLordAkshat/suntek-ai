@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/providers/AuthProvider';
+import { useDemo } from '@/components/providers/DemoProvider';
 import { Task, TimerState } from '@/types';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -10,7 +10,7 @@ import { Play, Square, Clock, Target } from 'lucide-react';
 import { formatTime } from '@/lib/utils';
 
 export function TimeTracker() {
-  const { token } = useAuth();
+  const { user } = useDemo();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [timerState, setTimerState] = useState<TimerState>({
     isRunning: false,
@@ -23,7 +23,7 @@ export function TimeTracker() {
 
   useEffect(() => {
     fetchTasks();
-  }, [token]);
+  }, [user]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -42,11 +42,7 @@ export function TimeTracker() {
 
   const fetchTasks = async () => {
     try {
-      const response = await fetch('/api/tasks', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await fetch('/api/tasks');
 
       if (response.ok) {
         const data = await response.json();
@@ -66,7 +62,6 @@ export function TimeTracker() {
       const response = await fetch('/api/timelogs', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
@@ -95,7 +90,6 @@ export function TimeTracker() {
       const response = await fetch('/api/timelogs', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({

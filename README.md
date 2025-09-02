@@ -1,207 +1,251 @@
 # 🚀 Suntekai Task Tracker
 
-A professional task and time tracking application built with Next.js 14, TypeScript, and Supabase.
+A full-stack task and time tracking application built with Next.js, NextAuth.js, and Supabase. Features AI-powered task enhancement, real-time time tracking, and comprehensive productivity analytics.
 
 ## ✨ Features
 
-- **🔐 Authentication**: Secure sign-up, log-in, and log-out with Supabase Auth
-- **📋 Task Management**: Create, edit, and organize tasks with AI-powered suggestions
-- **⏱️ Time Tracking**: Real-time timer with start/stop functionality
-- **📊 Analytics**: Daily summaries and productivity insights
-- **🎨 Modern UI**: Beautiful, responsive design with Tailwind CSS
-- **⚡ Real-time**: Live updates with Supabase real-time subscriptions
+### 🔐 Authentication
+- **Secure Authentication**: NextAuth.js with credentials provider
+- **User Registration & Login**: Email/password authentication with bcrypt hashing
+- **Protected Routes**: All user data is isolated and secure
+- **Session Management**: JWT-based stateless sessions
+
+### 📋 Task Management
+- **CRUD Operations**: Create, read, update, and delete tasks
+- **AI Task Enhancement**: Natural language input gets enhanced with AI
+  - Example: "follow up with designer" → "Follow up with UI Designer" with structured description
+- **Task Status**: Pending, In Progress, Completed
+- **Priority Levels**: Low, Medium, High
+- **Due Dates & Tags**: Organize tasks with dates and custom tags
+- **Search & Filter**: Find tasks by title, description, or tags
+
+### ⏱️ Real-Time Time Tracking
+- **Start/Stop Timer**: Real-time timer for each task
+- **Session Tracking**: Each timer session is logged with start/end times
+- **Elapsed Time Display**: Live countdown while timer is active
+- **Time Logs**: View all time tracking sessions
+- **Total Time Calculation**: See total time spent on each task
+
+### 📊 Daily Summary & Analytics
+- **Daily Overview**: Summary of tasks worked on today
+- **Time Statistics**: Total time tracked and session count
+- **Task Breakdown**: Time spent per task with percentages
+- **Productivity Insights**: Most productive task, average session length
+- **Date Navigation**: View summaries for any date
+
+### 🤖 AI Features
+- **Natural Language Processing**: Convert casual input to structured tasks
+- **Smart Enhancement**: Auto-generate titles, descriptions, and tags
+- **Priority Detection**: Automatically detect urgency from keywords
+- **Context Awareness**: Understands common task patterns
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Next.js 14, TypeScript, React 18
-- **Styling**: Tailwind CSS, Framer Motion
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth
-- **Real-time**: Supabase Realtime
-- **Deployment**: Vercel (recommended)
+### Frontend
+- **Next.js 14**: React framework with App Router
+- **TypeScript**: Type-safe development
+- **Tailwind CSS**: Utility-first styling
+- **Lucide React**: Beautiful icons
+- **NextAuth.js**: Authentication library
 
-## 🚀 Quick Start
+### Backend
+- **Next.js API Routes**: Serverless API endpoints
+- **Supabase**: PostgreSQL database with real-time features
+- **bcryptjs**: Password hashing
+- **JWT**: Session management
 
-### 1. Clone the repository
+### Database
+- **PostgreSQL**: Via Supabase
+- **Row Level Security**: Data isolation
+- **Real-time subscriptions**: Live updates
+
+## 🚀 Live Demo
+
+**🔗 [Live Demo Link](https://suntekai-task-tracker.vercel.app)**
+
+### Test Credentials
+- **Email**: `demo@example.com`
+- **Password**: `demo123`
+
+## 📦 Installation & Setup
+
+### Prerequisites
+- Node.js 18+ 
+- npm or yarn
+- Supabase account
+
+### 1. Clone the Repository
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/yourusername/suntekai-task-tracker.git
 cd suntekai-task-tracker
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 ```bash
 npm install
 ```
 
-### 3. Set up Supabase
-
-1. Go to [supabase.com](https://supabase.com) and create a free account
-2. Create a new project
-3. Get your project URL and anon key from Settings > API
-4. Create a `.env.local` file in your project root:
+### 3. Environment Variables
+Create a `.env.local` file in the root directory:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url_here
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key_here
-NODE_ENV=development
+# NextAuth.js Configuration
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-secret-key-here
+
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
 ```
 
-### 4. Set up the database
+### 4. Database Setup
+Run the SQL script in your Supabase SQL editor:
 
-Run these SQL commands in your Supabase SQL editor:
-
-```sql
--- Create users table
-CREATE TABLE users (
-  id UUID REFERENCES auth.users(id) PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
-  username TEXT UNIQUE NOT NULL,
-  first_name TEXT,
-  last_name TEXT,
-  avatar_url TEXT,
-  is_active BOOLEAN DEFAULT true,
-  last_login TIMESTAMP WITH TIME ZONE,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Create tasks table
-CREATE TABLE tasks (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
-  title TEXT NOT NULL,
-  description TEXT,
-  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
-  priority TEXT DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
-  due_date TIMESTAMP WITH TIME ZONE,
-  estimated_time INTEGER,
-  tags TEXT[],
-  is_active BOOLEAN DEFAULT true,
-  completed_at TIMESTAMP WITH TIME ZONE,
-  ai_enhanced BOOLEAN DEFAULT false,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Create time_logs table
-CREATE TABLE time_logs (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
-  task_id UUID REFERENCES tasks(id) ON DELETE CASCADE NOT NULL,
-  start_time TIMESTAMP WITH TIME ZONE NOT NULL,
-  end_time TIMESTAMP WITH TIME ZONE,
-  duration INTEGER,
-  is_active BOOLEAN DEFAULT true,
-  notes TEXT,
-  session_id TEXT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Enable Row Level Security
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE time_logs ENABLE ROW LEVEL SECURITY;
-
--- Create policies
-CREATE POLICY "Users can view own profile" ON users FOR SELECT USING (auth.uid() = id);
-CREATE POLICY "Users can update own profile" ON users FOR UPDATE USING (auth.uid() = id);
-CREATE POLICY "Users can insert own profile" ON users FOR INSERT WITH CHECK (auth.uid() = id);
-
-CREATE POLICY "Users can view own tasks" ON tasks FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own tasks" ON tasks FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own tasks" ON tasks FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own tasks" ON tasks FOR DELETE USING (auth.uid() = user_id);
-
-CREATE POLICY "Users can view own time logs" ON time_logs FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own time logs" ON time_logs FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own time logs" ON time_logs FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own time logs" ON time_logs FOR DELETE USING (auth.uid() = user_id);
-
--- Create indexes for better performance
-CREATE INDEX idx_tasks_user_id ON tasks(user_id);
-CREATE INDEX idx_tasks_status ON tasks(status);
-CREATE INDEX idx_time_logs_user_id ON time_logs(user_id);
-CREATE INDEX idx_time_logs_task_id ON time_logs(task_id);
-CREATE INDEX idx_time_logs_start_time ON time_logs(start_time);
+```bash
+# Copy the contents of setup-database.sql and run in Supabase
 ```
 
-### 5. Run the development server
+### 5. Start Development Server
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the application.
+Visit `http://localhost:3000` to see the application.
 
-## 📱 Usage
+## 🏗️ Project Structure
 
-1. **Sign Up**: Create a new account with email and username
-2. **Create Tasks**: Add new tasks with natural language input
-3. **Track Time**: Start/stop timer for each task
-4. **View Analytics**: Check daily summaries and productivity insights
+```
+suntekai-task-tracker/
+├── app/                    # Next.js App Router
+│   ├── api/               # API routes
+│   │   ├── auth/          # Authentication endpoints
+│   │   ├── tasks/         # Task CRUD operations
+│   │   ├── timelogs/      # Time tracking endpoints
+│   │   ├── ai/            # AI enhancement API
+│   │   └── dashboard/     # Analytics endpoints
+│   ├── auth/              # Authentication pages
+│   └── page.tsx           # Main dashboard
+├── components/            # React components
+│   ├── auth/              # Authentication components
+│   ├── dashboard/         # Dashboard components
+│   ├── tasks/             # Task management components
+│   ├── timetracking/      # Time tracking components
+│   ├── ui/                # Reusable UI components
+│   └── providers/         # Context providers
+├── lib/                   # Utility libraries
+│   ├── auth.ts            # NextAuth configuration
+│   ├── supabase.ts        # Supabase client setup
+│   └── utils.ts           # Helper functions
+├── types/                 # TypeScript type definitions
+└── setup-database.sql     # Database schema
+```
+
+## 🔧 API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - User registration
+- `POST /api/auth/[...nextauth]` - NextAuth endpoints
+
+### Tasks
+- `GET /api/tasks` - Get user's tasks
+- `POST /api/tasks` - Create new task
+- `PUT /api/tasks/[id]` - Update task
+- `DELETE /api/tasks/[id]` - Delete task
+
+### Time Tracking
+- `GET /api/timelogs` - Get user's time logs
+- `POST /api/timelogs` - Start timer session
+- `PUT /api/timelogs/[id]` - Stop timer session
+- `DELETE /api/timelogs/[id]` - Delete time log
+
+### AI Enhancement
+- `POST /api/ai/enhance-task` - Enhance task with AI
+
+### Analytics
+- `GET /api/dashboard/stats` - Get dashboard statistics
+
+## 🎯 Key Features Implementation
+
+### 1. Authentication System
+- **NextAuth.js** with credentials provider
+- **bcryptjs** for secure password hashing
+- **JWT sessions** for stateless authentication
+- **Protected API routes** with session validation
+
+### 2. AI Task Enhancement
+- **Natural language processing** for task input
+- **Rule-based enhancement** with pattern recognition
+- **Smart suggestions** for titles, descriptions, and tags
+- **Priority detection** from keywords
+
+### 3. Real-Time Time Tracking
+- **Web-based timer** with JavaScript intervals
+- **Session management** with start/stop functionality
+- **Database persistence** for all time logs
+- **Live updates** with real-time display
+
+### 4. Daily Summary
+- **Date-based filtering** for time logs
+- **Aggregate calculations** for total time and sessions
+- **Task breakdown** with percentages
+- **Productivity insights** and analytics
 
 ## 🚀 Deployment
 
-### Deploy to Vercel (Recommended)
+### Vercel (Recommended)
+1. Push code to GitHub
+2. Connect repository to Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy automatically
 
-1. Push your code to GitHub
-2. Connect your repository to Vercel
-3. Add your environment variables in Vercel dashboard
-4. Deploy!
+### Other Platforms
+- **Netlify**: Static site deployment
+- **Railway**: Full-stack deployment
+- **DigitalOcean**: VPS deployment
 
-### Deploy to other platforms
+## 🧪 Testing
 
-The app can be deployed to any platform that supports Next.js:
-- Netlify
-- Railway
-- DigitalOcean App Platform
-- AWS Amplify
+### Manual Testing Checklist
+- [ ] User registration and login
+- [ ] Task creation, editing, and deletion
+- [ ] AI task enhancement
+- [ ] Timer start/stop functionality
+- [ ] Daily summary display
+- [ ] Search and filter features
+- [ ] Responsive design on mobile
 
-## 🔧 Development
+### Test Scenarios
+1. **Create Account**: Register with email/password
+2. **Add Task**: Use both manual and AI enhancement
+3. **Track Time**: Start timer, work for a few minutes, stop
+4. **View Summary**: Check daily summary for time logged
+5. **Search Tasks**: Filter by status, priority, or search term
 
-```bash
-# Install dependencies
-npm install
+## 🔒 Security Features
 
-# Run development server
-npm run dev
+- **Password Hashing**: bcryptjs with salt rounds
+- **JWT Tokens**: Secure session management
+- **Input Validation**: Server-side validation for all inputs
+- **SQL Injection Protection**: Parameterized queries
+- **CORS Configuration**: Proper cross-origin setup
+- **Environment Variables**: Sensitive data protection
 
-# Build for production
-npm run build
+## 📱 Responsive Design
 
-# Start production server
-npm start
+- **Mobile-First**: Optimized for mobile devices
+- **Tablet Support**: Responsive grid layouts
+- **Desktop Enhancement**: Full feature set on larger screens
+- **Touch-Friendly**: Large buttons and touch targets
 
-# Run linting
-npm run lint
+## 🎨 UI/UX Features
 
-# Type checking
-npm run type-check
-```
-
-## 📁 Project Structure
-
-```
-├── app/                    # Next.js app directory
-│   ├── api/               # API routes
-│   ├── dashboard/         # Dashboard pages
-│   ├── globals.css        # Global styles
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Home page
-├── components/            # React components
-│   ├── auth/             # Authentication components
-│   ├── dashboard/        # Dashboard components
-│   ├── layout/           # Layout components
-│   ├── providers/        # Context providers
-│   ├── tasks/            # Task-related components
-│   ├── timetracking/     # Time tracking components
-│   └── ui/               # Reusable UI components
-├── lib/                   # Utility functions
-│   └── supabase.ts       # Supabase client
-├── types/                 # TypeScript types
-│   └── database.ts       # Database types
-└── public/                # Static assets
-```
+- **Dark Theme**: Modern dark interface
+- **Gradient Backgrounds**: Beautiful visual design
+- **Smooth Animations**: CSS transitions and transforms
+- **Loading States**: User feedback during operations
+- **Error Handling**: Clear error messages
+- **Success Feedback**: Confirmation of actions
 
 ## 🤝 Contributing
 
@@ -215,13 +259,13 @@ npm run type-check
 
 This project is licensed under the MIT License.
 
-## 🆘 Support
+## 🙏 Acknowledgments
 
-If you encounter any issues:
-1. Check the [Issues](../../issues) page
-2. Create a new issue with detailed information
-3. Contact the maintainers
+- **Next.js** team for the amazing framework
+- **Supabase** for the backend-as-a-service platform
+- **Vercel** for deployment platform
+- **Tailwind CSS** for the utility-first CSS framework
 
 ---
 
-**Built with ❤️ using Next.js, TypeScript, and Supabase**
+**Built with ❤️ for productivity and time management**
